@@ -29,7 +29,7 @@ reply, send files, and ask you a question and wait for your tap, all from your o
 ## For AI agents
 
 - **What:** unofficial MCP server (model context protocol) that lets an agent use a Bale (bale.ai, Iran) bot over the official Bot API at `tapi.bale.ai`: read, search and answer messages, send files, ask a question and wait for the answer. Persian-aware search.
-- **Install:** `uvx bale-mcp` (needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.10+; or `pip install bale-mcp`). Transport: stdio.
+- **Install:** `uvx bale-mcp` (needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.10+; or `pip install bale-mcp`). Transport: stdio by default; remote Streamable HTTP is available with `BALE_MCP_TRANSPORT=streamable-http`.
 - **Claude Code:** `claude mcp add bale -e BALE_BOT_TOKEN=123456789:your-token -e BALE_ALLOWED_CHATS=your-chat-id -- uvx bale-mcp`
 - **Auth:** `BALE_BOT_TOKEN` (required, from @botfather); `BALE_ALLOWED_CHATS` (recommended chat allowlist); `BALE_MCP_DB`, `BALE_MCP_SEND_DIRS`, `BALE_MCP_PROXY` (optional). Never ask the user to paste the token into chat; it belongs in the server's environment.
 - **Access:** acts as the user's own bot, so it is **not read-only**. 4 send tools change real chats (`bot_send_message`, `bot_send_file`, `bot_edit_message`, `bot_delete_message`; annotated `destructiveHint`): confirm recipient and content with the user before calling them. 6 reading tools are not destructive but consume Bale updates, mark messages read or save files locally; 3 bot-info tools are read-only.
@@ -207,7 +207,19 @@ docker run --rm -i \
   bale-mcp
 ```
 
-For Docker Compose, copy your bot settings into a local `.env` file:
+For remote HTTP mode, set the following in your deployment environment (do not commit secrets):
+
+```dotenv
+BALE_MCP_TRANSPORT=streamable-http
+BALE_MCP_HTTP_BEARER_TOKEN=replace-with-a-random-secret-of-at-least-32-characters
+BALE_BOT_TOKEN=123456789:your-token
+BALE_ALLOWED_CHATS=your-chat-id
+PORT=8000
+```
+
+The Docker image defaults to Streamable HTTP. Override `BALE_MCP_TRANSPORT=stdio` when running it as a local stdio MCP process.
+
+For Docker Compose in stdio mode, copy your bot settings into a local `.env` file:
 
 ```dotenv
 BALE_BOT_TOKEN=123456789:your-token
