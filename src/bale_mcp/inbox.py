@@ -148,7 +148,7 @@ async def bot_wait_for_reply(
 @tool("Bot: download file")
 async def bot_download_file(
     file_id: Annotated[str, Field(min_length=1, description="file_id from a received message.")],
-    folder: Annotated[str | None, Field(description="Save folder (default ~/.bale-mcp/files).")] = None,
+    folder: Annotated[str | None, Field(description="Save folder (default BALE_MCP_FILES_DIR or ~/.bale-mcp/files).")] = None,
 ) -> dict[str, Any]:
     """Download a file someone sent the bot (max 20 MB) and return its local path. Never overwrites (-1, -2, ... suffix)."""
     f = await call("getFile", {"file_id": file_id})

@@ -15,7 +15,9 @@ from .registry import tool
 
 BOT_BASE = "https://tapi.bale.ai"
 MAX_UPLOAD = 50 * 1024 * 1024  # Bale's documented bot upload limit
-FILES_DIR = Path.home() / ".bale-mcp" / "files"  # bot_download_file saves here by default
+FILES_DIR = Path(os.environ.get("BALE_MCP_FILES_DIR", "")).expanduser().resolve() if os.environ.get(
+    "BALE_MCP_FILES_DIR"
+) else Path.home() / ".bale-mcp" / "files"  # bot_download_file saves here by default
 
 ChatId = Annotated[int | str, Field(description="Chat id (number) or public '@channel' username.")]
 
