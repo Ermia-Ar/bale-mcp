@@ -1,10 +1,11 @@
-"""HTTP transport helpers: bearer protection and a platform health endpoint."""
+"""HTTP transport helpers: bearer protection, host validation, and a platform health endpoint."""
 
 from __future__ import annotations
 
 import hmac
 from typing import Any
 
+from mcp.server.transport_security import TransportSecuritySettings
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -45,9 +46,16 @@ async def healthz(_: Request) -> JSONResponse:
     return JSONResponse({"status": "ok"})
 
 
-def create_http_app(server: Any, token: str) -> Any:
-    """Build the MCP Streamable HTTP app with bearer authentication and /healthz."""
-    app = server.streamable_http_app(stateless_http=True)
+def create_http_app(server: Any, token: str, allowed_hosts: list[str], allowed_origins: list[str]) -> Any:
+    """Build the MCP Streamable HTTP app with bearer authentication and strict host/origin validation."""
+    if not allowed_hosts:
+        raise ValueError("BALE_MCP_ALLOWED_HOSTS must contain the public hostname (comma-separated).")
+
+    security = TransportSecuritySettings(
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+    )
+    app = server.streamable_http_app(transport_security=security)
     app.router.routes.append(Route("/healthz", healthz, methods=["GET"]))
     app.add_middleware(BearerAuthMiddleware, token=token)
     return app
