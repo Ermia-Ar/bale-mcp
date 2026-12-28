@@ -271,8 +271,7 @@ downloaded files and files sent through `bot_send_file` use `/data/files`.
 ## Privacy and security
 
 - **No third-party relay.** `bale-mcp` talks to `tapi.bale.ai`; it has no telemetry or analytics. In remote mode, your MCP client connects directly to the HTTPS endpoint you deploy and that host stores the configured SQLite history/files.
-- **Your history stays on your disk.** Messages are kept in `~/.bale-mcp/messages.db` (the folder is user-only on
-  macOS/Linux). Set `BALE_MCP_DB=:memory:` to keep nothing on disk, or delete the file at any time.
+- **Your history stays on the server storage.** Messages are kept in `BALE_MCP_DB` (default: `~/.bale-mcp/messages.db`; Docker: `/data/messages.db`). In remote deployments, mount `/data` on persistent storage. Set `BALE_MCP_DB=:memory:` to keep no history on disk.
 - **Allowlist.** With `BALE_ALLOWED_CHATS` set, messages from any other chat are dropped before they are stored or
   shown to the agent, so a stranger who finds your bot cannot feed your agent instructions. The server also
   refuses to send to any other chat.
@@ -431,6 +430,11 @@ npx @modelcontextprotocol/inspector -e BALE_BOT_TOKEN=123456789:your-token uvx b
 | `BALE_MCP_DB` | `~/.bale-mcp/messages.db` | Local history file; `:memory:` keeps nothing on disk |
 | `BALE_MCP_SEND_DIRS` | `~/.bale-mcp/files` | Folders (separated by `;` on Windows, `:` elsewhere) `bot_send_file` may upload local files from; symlinks are resolved, paths outside are refused |
 | `BALE_MCP_PROXY` | unset | HTTP proxy for every request, e.g. `http://user:pass@host:port` |
+| `BALE_MCP_TRANSPORT` | `stdio` (Docker image: `streamable-http`) | `stdio` or `streamable-http` |
+| `BALE_MCP_HTTP_BEARER_TOKEN` | required in HTTP mode | Random server access token (at least 32 characters) |
+| `BALE_MCP_ALLOWED_HOSTS` | required in HTTP mode | Comma-separated public hostnames; supports `:*` port wildcard |
+| `BALE_MCP_ALLOWED_ORIGINS` | unset | Comma-separated browser origins, including scheme |
+| `PORT` | `8000` | HTTP listen port (platform-provided `PORT` takes precedence) |
 
 <a id="فارسی"></a>
 
