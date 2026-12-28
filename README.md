@@ -192,6 +192,36 @@ It's a standard stdio MCP server: run `uvx bale-mcp`, or `pip install bale-mcp` 
 `BALE_BOT_TOKEN` in the environment.
 </details>
 
+<details>
+<summary><b>Docker</b></summary>
+
+Build the image and run the stdio MCP server:
+
+```bash
+docker build -t bale-mcp .
+docker run --rm -i \
+  -e BALE_BOT_TOKEN=123456789:your-token \
+  -e BALE_ALLOWED_CHATS=your-chat-id \
+  -v bale-mcp-data:/data \
+  -v bale-mcp-files:/data/files \
+  bale-mcp
+```
+
+For Docker Compose, copy your bot settings into a local `.env` file:
+
+```dotenv
+BALE_BOT_TOKEN=123456789:your-token
+BALE_ALLOWED_CHATS=your-chat-id
+```
+
+```bash
+docker compose run --rm -T bale-mcp
+```
+
+The named `bale-mcp-data` volume persists the SQLite database in `/data/messages.db`;
+downloaded files and files sent through `bot_send_file` use `/data/files`.
+</details>
+
 ## Privacy and security
 
 - **Local only.** `bale-mcp` runs on your machine. The only host it talks to is `tapi.bale.ai`. There is no relay
