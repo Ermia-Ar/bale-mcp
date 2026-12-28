@@ -29,7 +29,7 @@ reply, send files, and ask you a question and wait for your tap, all from your o
 ## For AI agents
 
 - **What:** unofficial MCP server (model context protocol) that lets an agent use a Bale (bale.ai, Iran) bot over the official Bot API at `tapi.bale.ai`: read, search and answer messages, send files, ask a question and wait for the answer. Persian-aware search.
-- **Install:** `uvx bale-mcp` (needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.10+; or `pip install bale-mcp`). Transport: stdio.
+- **Install:** `uvx bale-mcp` (needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.10+; or `pip install bale-mcp`). Transport: stdio by default; remote Streamable HTTP is available with `BALE_MCP_TRANSPORT=streamable-http`.
 - **Claude Code:** `claude mcp add bale -e BALE_BOT_TOKEN=123456789:your-token -e BALE_ALLOWED_CHATS=your-chat-id -- uvx bale-mcp`
 - **Auth:** `BALE_BOT_TOKEN` (required, from @botfather); `BALE_ALLOWED_CHATS` (recommended chat allowlist); `BALE_MCP_DB`, `BALE_MCP_SEND_DIRS`, `BALE_MCP_PROXY` (optional). Never ask the user to paste the token into chat; it belongs in the server's environment.
 - **Access:** acts as the user's own bot, so it is **not read-only**. 4 send tools change real chats (`bot_send_message`, `bot_send_file`, `bot_edit_message`, `bot_delete_message`; annotated `destructiveHint`): confirm recipient and content with the user before calling them. 6 reading tools are not destructive but consume Bale updates, mark messages read or save files locally; 3 bot-info tools are read-only.
@@ -72,7 +72,7 @@ your own Bale bot:
 - **Ask and wait**: send a question with inline buttons, then block until you answer or tap
 - **Send** text (Markdown), photos, documents, video, audio and voice; edit and delete the bot's messages
 - **Download** files people send (receipts, voice notes, documents) to your computer
-- **Private by design**: runs on your machine, talks only to Bale, no telemetry, optional chat allowlist
+- **Private by design**: talks only to Bale, no telemetry, optional chat allowlist; run locally over stdio or remotely over authenticated HTTPS
 
 Example prompts:
 
@@ -195,6 +195,40 @@ It's a standard stdio MCP server: run `uvx bale-mcp`, or `pip install bale-mcp` 
 <details>
 <summary><b>Docker</b></summary>
 
+### Remote MCP (Streamable HTTP)
+
+For a remotely hosted MCP endpoint, run the container in HTTP mode. Stdio remains the default for local MCP clients.
+
+Set these environment variables on the host/container:
+
+- `BALE_MCP_TRANSPORT=streamable-http`
+- `BALE_MCP_HTTP_BEARER_TOKEN`: a random secret of at least 32 characters. Generate one with `python -c 'import secrets; print(secrets.token_urlsafe(48))'`.
+- `BALE_MCP_ALLOWED_HOSTS`: public hostname, e.g. `bale-mcp.example.com,bale-mcp.example.com:*`. Required to prevent DNS-rebinding/Host-header attacks.
+- `BALE_MCP_ALLOWED_ORIGINS`: optional comma-separated browser origins, e.g. `https://your-agent.example.com`. Leave unset for non-browser clients.
+- `BALE_BOT_TOKEN`: token from @botfather.
+- `BALE_ALLOWED_CHATS`: strongly recommended comma-separated chat IDs/usernames.
+- `PORT=8000` (or the port assigned by your platform).
+
+The MCP endpoint is `/mcp` and requires `Authorization: Bearer <BALE_MCP_HTTP_BEARER_TOKEN>`. The unauthenticated `/healthz` endpoint returns a liveness response for platform health checks. Use HTTPS at the platform ingress and mount persistent storage at `/data`.
+
+Example client configuration for an MCP client that supports remote Streamable HTTP:
+
+```json
+{
+  "mcpServers": {
+    "bale": {
+      "type": "http",
+      "url": "https://YOUR-DOMAIN/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_LONG_RANDOM_TOKEN"
+      }
+    }
+  }
+}
+```
+
+The HTTP bearer token is a separate server-access credential; it is not the Bale bot token.
+
 Build the image and run the stdio MCP server:
 
 ```bash
@@ -207,7 +241,19 @@ docker run --rm -i \
   bale-mcp
 ```
 
-For Docker Compose, copy your bot settings into a local `.env` file:
+For remote HTTP mode, set the following in your deployment environment (do not commit secrets):
+
+```dotenv
+BALE_MCP_TRANSPORT=streamable-http
+BALE_MCP_HTTP_BEARER_TOKEN=replace-with-a-random-secret-of-at-least-32-characters
+BALE_BOT_TOKEN=123456789:your-token
+BALE_ALLOWED_CHATS=your-chat-id
+PORT=8000
+```
+
+The Docker image defaults to Streamable HTTP. Override `BALE_MCP_TRANSPORT=stdio` when running it as a local stdio MCP process.
+
+For Docker Compose in stdio mode, copy your bot settings into a local `.env` file:
 
 ```dotenv
 BALE_BOT_TOKEN=123456789:your-token
@@ -224,10 +270,8 @@ downloaded files and files sent through `bot_send_file` use `/data/files`.
 
 ## Privacy and security
 
-- **Local only.** `bale-mcp` runs on your machine. The only host it talks to is `tapi.bale.ai`. There is no relay
-  server, no telemetry and no analytics.
-- **Your history stays on your disk.** Messages are kept in `~/.bale-mcp/messages.db` (the folder is user-only on
-  macOS/Linux). Set `BALE_MCP_DB=:memory:` to keep nothing on disk, or delete the file at any time.
+- **No third-party relay.** `bale-mcp` talks to `tapi.bale.ai`; it has no telemetry or analytics. In remote mode, your MCP client connects directly to the HTTPS endpoint you deploy and that host stores the configured SQLite history/files.
+- **Your history stays on the server storage.** Messages are kept in `BALE_MCP_DB` (default: `~/.bale-mcp/messages.db`; Docker: `/data/messages.db`). In remote deployments, mount `/data` on persistent storage. Set `BALE_MCP_DB=:memory:` to keep no history on disk.
 - **Allowlist.** With `BALE_ALLOWED_CHATS` set, messages from any other chat are dropped before they are stored or
   shown to the agent, so a stranger who finds your bot cannot feed your agent instructions. The server also
   refuses to send to any other chat.
@@ -386,6 +430,11 @@ npx @modelcontextprotocol/inspector -e BALE_BOT_TOKEN=123456789:your-token uvx b
 | `BALE_MCP_DB` | `~/.bale-mcp/messages.db` | Local history file; `:memory:` keeps nothing on disk |
 | `BALE_MCP_SEND_DIRS` | `~/.bale-mcp/files` | Folders (separated by `;` on Windows, `:` elsewhere) `bot_send_file` may upload local files from; symlinks are resolved, paths outside are refused |
 | `BALE_MCP_PROXY` | unset | HTTP proxy for every request, e.g. `http://user:pass@host:port` |
+| `BALE_MCP_TRANSPORT` | `stdio` (Docker image: `streamable-http`) | `stdio` or `streamable-http` |
+| `BALE_MCP_HTTP_BEARER_TOKEN` | required in HTTP mode | Random server access token (at least 32 characters) |
+| `BALE_MCP_ALLOWED_HOSTS` | required in HTTP mode | Comma-separated public hostnames; supports `:*` port wildcard |
+| `BALE_MCP_ALLOWED_ORIGINS` | unset | Comma-separated browser origins, including scheme |
+| `PORT` | `8000` | HTTP listen port (platform-provided `PORT` takes precedence) |
 
 <a id="فارسی"></a>
 

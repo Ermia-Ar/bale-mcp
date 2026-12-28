@@ -5,16 +5,20 @@ services:
     stdin_open: true
     tty: false
     environment:
+      BALE_MCP_TRANSPORT: ${BALE_MCP_TRANSPORT:-stdio}
       BALE_BOT_TOKEN: ${BALE_BOT_TOKEN:-}
       BALE_ALLOWED_CHATS: ${BALE_ALLOWED_CHATS:-}
+      BALE_MCP_HTTP_BEARER_TOKEN: ${BALE_MCP_HTTP_BEARER_TOKEN:-}
+      BALE_MCP_ALLOWED_HOSTS: ${BALE_MCP_ALLOWED_HOSTS:-}
+      BALE_MCP_ALLOWED_ORIGINS: ${BALE_MCP_ALLOWED_ORIGINS:-}
       BALE_MCP_DB: /data/messages.db
       BALE_MCP_FILES_DIR: /data/files
       BALE_MCP_SEND_DIRS: /data/files
       BALE_MCP_PROXY: ${BALE_MCP_PROXY:-}
+    ports:
+      - "${BALE_MCP_PORT:-8000}:8000"
     volumes:
       - bale-mcp-data:/data
-      - bale-mcp-files:/data/files
 
 volumes:
   bale-mcp-data:
-  bale-mcp-files:
