@@ -110,7 +110,9 @@ def main() -> None:
 
     host = os.environ.get("BALE_MCP_HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", os.environ.get("BALE_MCP_PORT", "8000")))
-    app = create_http_app(mcp, token)
+    allowed_hosts = [value.strip() for value in os.environ.get("BALE_MCP_ALLOWED_HOSTS", "").split(",") if value.strip()]
+    allowed_origins = [value.strip() for value in os.environ.get("BALE_MCP_ALLOWED_ORIGINS", "").split(",") if value.strip()]
+    app = create_http_app(mcp, token, allowed_hosts, allowed_origins)
     uvicorn.run(app, host=host, port=port, log_level="info")
 
 
